@@ -39,7 +39,7 @@
 | 数据库 | SQLite (内置 sqlite3) |
 | 前端 | HTML5, CSS3, 原生 JavaScript |
 | 第三方 API | Coze (扣子) V2 Chat API |
-| 部署 (可选) | Gunicorn, Nginx, Docker |
+| 部署 | Gunicorn, Nginx, Systemd |
 
 ---
 
@@ -128,7 +128,7 @@ emotion-forest/
 
 📊 模型训练（简要）
 
-你使用的数据集为 FER-2013（或可替换为 FERPlus、RAF-DB 等）。训练步骤：
+使用的数据集为 FER-2013（或可替换为 FERPlus、RAF-DB 等）。训练步骤：
 
 1. 下载数据集（如 Kaggle 上的 fer2013.csv）。
 2. 使用 PyTorch 和 torchvision 定义 MobileNetV3-small，修改分类头为 7 类。
@@ -150,6 +150,10 @@ A: 受限于 FER-2013 数据集质量，当前模型对模糊、侧脸或光照�
 
 · 使用更清晰、正面的人脸图片。
 · 尝试替换为 RAF-DB 或 FERPlus 数据集重新训练。
+
+Q:Coze API接入与鉴权
+
+A:本项目调用的Coze V2 API要求特定的headers,请求体结构以及正确的返回解析，如需更换其他API，请阅读对应的官方文档。
 
 Q: Coze API 调用失败或返回错误？
 
