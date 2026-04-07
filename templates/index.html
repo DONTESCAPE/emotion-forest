@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>情绪树洞 - 暖伴</title>
+    <style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: #F5F7FA;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+    }
+
+    .app-container {
+        width: 100%;
+        max-width: 680px;
+        height: 90vh;
+        background: #FFE4E1;  /* 淡粉色背景 */
+        border-radius: 28px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    /* 聊天区域 */
+    .chat-area {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        scroll-behavior: smooth;
+        background: #FFE4E1;  /* 淡粉色背景保持一致 */
+    }
+
+    /* 气泡样式保持不变 */
+    .bubble {
+        max-width: 80%;
+        padding: 10px 16px;
+        border-radius: 20px;
+        font-size: 15px;
+        line-height: 1.4;
+        word-wrap: break-word;
+    }
+
+    .user-bubble {
+        background-color: #007AFF;
+        color: white;
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+    }
+
+    .bot-bubble {
+        background-color: #FFFFFF;
+        color: #333;
+        align-self: flex-start;
+        border: 1px solid #E5E5E5;
+        border-bottom-left-radius: 4px;
+    }
+
+    .thinking {
+        background-color: #E9ECEF;
+        color: #6C757D;
+        font-style: italic;
+    }
+
+    /* 底部控制栏 - 半透明白色，与淡粉融合 */
+    .control-bar {
+        background: rgba(255, 240, 240, 0.95);
+        border-top: 1px solid #FFCDCD;
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    /* 输入框样式 */
+    .image-row input, .text-row input {
+        flex: 1;
+        padding: 10px 12px;
+        border: 1px solid #FFB6B6;
+        border-radius: 24px;
+        font-size: 14px;
+        background: white;
+    }
+
+    /* 按钮样式：比背景深一点的粉色 */
+    .image-row button, .text-row button, .stats-btn {
+        background-color: #FFB7B2;   /* 深一点的粉 */
+        border: none;
+        color: #5C3A3A;              /* 深棕色文字，更柔和 */
+        padding: 8px 16px;
+        border-radius: 24px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: 0.2s;
+        font-weight: 500;
+    }
+
+    .image-row button:hover, .text-row button:hover, .stats-btn:hover {
+        background-color: #FFA094;   /* 悬停再深一点 */
+    }
+
+    .stats-btn {
+        background-color: #FFB7B2;
+        text-align: center;
+        border: none;
+        margin-top: 4px;
+    }
+
+    /* 图片预览区域可选（如果你添加预览图，这里控制） */
+    .preview-img {
+        max-width: 100%;
+        max-height: 150px;
+        border-radius: 12px;
+        margin-top: 8px;
+        align-self: flex-start;
+    }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="chat-area" id="chatArea">
+        <!-- 动态消息会追加到这里 -->
+        <div class="bubble bot-bubble">👋 你好呀！我是暖伴，你可以上传图片让我识别情绪，也可以和我聊聊天～</div>
+    </div>
+
+    <div class="control-bar">
+        <div class="image-row">
+            <input type="text" id="imagePathInput" placeholder="未选择图片" readonly>
+            <button id="chooseImageBtn">📁 选择图片</button>
+            <button id="predictBtn">🧠 情绪识别</button>
+        </div>
+        <div class="text-row">
+            <input type="text" id="textInput" placeholder="快和暖伴一起聊聊吧..." autocomplete="off">
+            <button id="sendBtn">发送</button>
+        </div>
+        <button id="statsBtn" class="stats-btn">📊 情绪统计（近7天）</button>
+    </div>
+</div>
+
+<script>
+    // 获取DOM元素
+    const chatArea = document.getElementById('chatArea');
+    const imagePathInput = document.getElementById('imagePathInput');
+    const chooseImageBtn = document.getElementById('chooseImageBtn');
+    const predictBtn = document.getElementById('predictBtn');
+    const textInput = document.getElementById('textInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const statsBtn = document.getElementById('statsBtn');
+
+    let selectedFile = null;
+
+    // 辅助：添加消息气泡
+    function addMessage(text, isUser = false, isThinking = false) {
+        const bubbleDiv = document.createElement('div');
+        bubbleDiv.className = `bubble ${isUser ? 'user-bubble' : 'bot-bubble'} ${isThinking ? 'thinking' : ''}`;
+        bubbleDiv.innerText = text;
+        chatArea.appendChild(bubbleDiv);
+        // 滚动到底部
+        chatArea.scrollTop = chatArea.scrollHeight;
+        return bubbleDiv;
+    }
+
+    // 移除最后一条消息（用于替换“思考中”）
+    function removeLastMessage() {
+        if (chatArea.lastChild) {
+            chatArea.removeChild(chatArea.lastChild);
+        }
+    }
+
+    // 选择图片
+    chooseImageBtn.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                selectedFile = file;
+                imagePathInput.value = file.name;
+                // 可选：显示预览图（简单显示文件名）
+                addMessage(`📷 已选择图片：${file.name}`, true);
+            }
+        };
+        input.click();
+    });
+
+    // 情绪识别
+    predictBtn.addEventListener('click', async () => {
+        if (!selectedFile) {
+            addMessage("请先选择一张图片", false);
+            return;
+        }
+        // 显示识别中提示
+        const thinkingMsg = addMessage("🤔 识别中...", false, true);
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+
+        try {
+            const response = await fetch('/predict', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            // 移除识别中提示
+            removeLastMessage();
+            if (data.success) {
+                addMessage(data.message, false);
+                if(data.comfort){
+                    addMessage(data.comfort,false)
+                }else{
+                    addMessage("(暖伴暂时无法回应，但暖伴一直在听~)",false)
+                }
+                // 可选：同时自动将识别结果存入数据库（后端已存），这里只是提示
+            } else {
+                addMessage(`❌ 识别失败：${data.error}`, false);
+            }
+        } catch (err) {
+            removeLastMessage();
+            addMessage(`❌ 网络错误：${err.message}`, false);
+        } finally {
+            // 不清空 selectedFile，允许同一张图片再次识别（但会重复记录，符合预期）
+        }
+    });
+
+    // 发送文本对话
+    async function sendChat() {
+        const text = textInput.value.trim();
+        if (!text) return;
+        addMessage(text, true);
+        textInput.value = '';
+        const thinkingMsg = addMessage("💡 思考中...", false, true);
+
+        try {
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            });
+            const data = await response.json();
+            removeLastMessage();
+            if (data.reply) {
+                addMessage(data.reply, false);
+            } else {
+                addMessage("❌ 未收到回复", false);
+            }
+        } catch (err) {
+            removeLastMessage();
+            addMessage(`❌ 网络错误：${err.message}`, false);
+        }
+    }
+
+    sendBtn.addEventListener('click', sendChat);
+    textInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendChat();
+    });
+
+    // 情绪统计（近7天）
+    statsBtn.addEventListener('click', async () => {
+        statsBtn.disabled = true;
+        statsBtn.innerText = "统计中...";
+        const thinkingMsg = addMessage("📈 正在统计近7天情绪并生成报告...", false, true);
+        try {
+            const response = await fetch('/stats');
+            const data = await response.json();
+            removeLastMessage();
+
+            // 显示统计结果
+            if (Object.keys(data.stats).length === 0) {
+                addMessage("📭 最近7天没有情绪记录，请先上传图片进行识别～", false);
+            } else {
+                let statText = "📊 近7天情绪统计：\n";
+                for (const [emotion, count] of Object.entries(data.stats)) {
+                    statText += `${emotion}: ${count}次\n`;
+                }
+                addMessage(statText, false);
+                // 显示 AI 回应
+                if (data.ai_response) {
+                    addMessage(`💬 暖伴的回应：\n${data.ai_response}`, false);
+                }
+            }
+        } catch (err) {
+            removeLastMessage();
+            addMessage(`❌ 统计失败：${err.message}`, false);
+        } finally {
+            statsBtn.disabled = false;
+            statsBtn.innerText = "📊 情绪统计（近7天）";
+        }
+    });
+</script>
+</body>
+</html>
