@@ -67,16 +67,11 @@ pip install -r requirements.txt
 将你训练好的模型 best_emotion_model2.pth 放置在项目根目录。
 （若无模型，可参考后文“模型训练”自行训练，或使用开源预训练权重）
 
-4. 配置 Coze API（可选但建议）
+4. 配置 Coze API
 
-项目默认使用你提供的 API Token 和 Bot ID。出于安全考虑，建议改为环境变量：
+项目默认使用你提供的 API Token 和 Bot ID。
 
-```bash
-export COZE_TOKEN="your_coze_token"
-export COZE_BOT_ID="your_bot_id"
-```
-
-若未设置环境变量，代码会使用硬编码的默认值（仅用于本地测试，公开仓库请勿提交真实 Token）。
+注意：记得在app.py中替换属于你自己的API Token和Bot ID。
 
 5. 运行应用
 
@@ -87,6 +82,8 @@ python app.py
 浏览器访问 http://127.0.0.1:5000 即可开始使用。
 
 ---
+6.部署
+可通过WSL2进行本地部署或云服务器部署。
 
 📁 项目结构
 
