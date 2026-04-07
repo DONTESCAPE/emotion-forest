@@ -45,7 +45,6 @@
         background: #FFE4E1;  /* 淡粉色背景保持一致 */
     }
 
-    /* 气泡样式保持不变 */
     .bubble {
         max-width: 80%;
         padding: 10px 16px;
@@ -100,7 +99,7 @@
     .image-row button, .text-row button, .stats-btn {
         background-color: #FFB7B2;   /* 深一点的粉 */
         border: none;
-        color: #5C3A3A;              /* 深棕色文字，更柔和 */
+        color: #5C3A3A;              
         padding: 8px 16px;
         border-radius: 24px;
         font-size: 14px;
@@ -120,7 +119,6 @@
         margin-top: 4px;
     }
 
-    /* 图片预览区域可选（如果你添加预览图，这里控制） */
     .preview-img {
         max-width: 100%;
         max-height: 150px;
@@ -134,7 +132,7 @@
 <div class="app-container">
     <div class="chat-area" id="chatArea">
         <!-- 动态消息会追加到这里 -->
-        <div class="bubble bot-bubble">👋 你好呀！我是暖伴，你可以上传图片让我识别情绪，也可以和我聊聊天～</div>
+        <div class="bubble bot-bubble">👋 你好呀！我是暖伴，有什么事情都可以跟我说说呀～</div>
     </div>
 
     <div class="control-bar">
@@ -191,7 +189,7 @@
             if (file) {
                 selectedFile = file;
                 imagePathInput.value = file.name;
-                // 可选：显示预览图（简单显示文件名）
+                
                 addMessage(`📷 已选择图片：${file.name}`, true);
             }
         };
@@ -224,7 +222,7 @@
                 }else{
                     addMessage("(暖伴暂时无法回应，但暖伴一直在听~)",false)
                 }
-                // 可选：同时自动将识别结果存入数据库（后端已存），这里只是提示
+                
             } else {
                 addMessage(`❌ 识别失败：${data.error}`, false);
             }
